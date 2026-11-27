@@ -1,4 +1,4 @@
-"""Drone-show formations, modelled and sampled in Blender 4.5 LTS.
+"""Drone-show formations, modelled and sampled in Blender 5.2.5 LTS.
 
 Build (regenerates the meshes, then exports):
     blender --background --factory-startup --python tools/blender/build_formations.py

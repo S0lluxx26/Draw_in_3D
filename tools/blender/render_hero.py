@@ -8,6 +8,31 @@ default 6x scale over the harbour stage, with glossy water and compositor glow.
 import bpy, base64, json, math, pathlib, re, sys
 import numpy as np
 
+def compositor(scene):
+    """(node tree, output socket) for the scene compositor: Blender 5.x uses a node group with a Group Output."""
+    if bpy.app.version >= (5, 0):
+        ct = bpy.data.node_groups.new("Compositor", "CompositorNodeTree")
+        ct.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+        scene.compositing_node_group = ct
+        return ct, ct.nodes.new("NodeGroupOutput").inputs[0]
+    scene.use_nodes = True; ct = scene.node_tree; ct.nodes.clear()
+    return ct, ct.nodes.new("CompositorNodeComposite").inputs["Image"]
+
+def glare(ct, kind, size, mix=0.0, streaks=4, fade=.9):
+    """Glare node on 4.5 and 5.x. Threshold stays at its default 1.0: Blender 4.5 ignored the old
+    threshold property, so that is what the committed renders used. size is the old 6..9 setting; 5.x
+    measures Size differently (0..1), and 0.9 / 1.0 match the old 7 / 8 best (fitted on a glowing dot)."""
+    g = ct.nodes.new("CompositorNodeGlare")
+    if bpy.app.version >= (5, 0):
+        g.inputs["Type"].default_value = {"FOG_GLOW": "Fog Glow", "STREAKS": "Streaks"}[kind]
+        g.inputs["Quality"].default_value = "High"
+        g.inputs["Size"].default_value = {6: 0.8, 7: 0.9}.get(size, 1.0)
+        g.inputs["Strength"].default_value = 1 + min(mix, 0)
+        g.inputs["Streaks"].default_value = streaks; g.inputs["Fade"].default_value = fade
+    else:
+        g.glare_type = kind; g.quality = "HIGH"; g.size = size; g.mix = mix; g.streaks = streaks; g.fade = fade
+    return g
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 opt = lambda name, default: args[args.index(name) + 1] if name in args else default
@@ -124,10 +149,9 @@ scene.cycles.device = 'GPU' if any(d.use and d.type != 'CPU' for d in prefs.devi
 scene.cycles.samples = SAMPLES; scene.cycles.use_denoising = True
 scene.render.resolution_x, scene.render.resolution_y = 1600, 900
 scene.view_settings.view_transform = 'AgX'; scene.view_settings.look = 'AgX - Punchy'
-scene.use_nodes = True; ct = scene.node_tree; ct.nodes.clear()
-rl = ct.nodes.new('CompositorNodeRLayers'); glare = ct.nodes.new('CompositorNodeGlare'); comp = ct.nodes.new('CompositorNodeComposite')
-glare.glare_type = 'FOG_GLOW'; glare.quality = 'HIGH'; glare.threshold = .8; glare.size = 7
-ct.links.new(rl.outputs['Image'], glare.inputs['Image']); ct.links.new(glare.outputs['Image'], comp.inputs['Image'])
+ct, comp = compositor(scene)
+rl = ct.nodes.new('CompositorNodeRLayers'); fog = glare(ct, 'FOG_GLOW', 7)
+ct.links.new(rl.outputs['Image'], fog.inputs['Image']); ct.links.new(fog.outputs['Image'], comp)
 OUT.parent.mkdir(parents=True, exist_ok=True)
 scene.render.image_settings.file_format = 'JPEG'; scene.render.image_settings.quality = 86
 scene.render.filepath = str(OUT)

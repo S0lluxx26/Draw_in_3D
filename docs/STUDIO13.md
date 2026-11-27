@@ -58,7 +58,7 @@ Colours are gradients painted into a Blender colour attribute. Lights on surface
 
 ## Blender pipeline
 
-Blender 4.5 LTS, run headless. Everything is generated from fixed seeds.
+Blender 5.2.5 LTS (`C:/tools/blender/blender-5.2.5-windows-x64/blender.exe`, the `blender` below), run headless. Everything is generated from fixed seeds.
 
 | Script | Creates | Loaded by |
 | --- | --- | --- |

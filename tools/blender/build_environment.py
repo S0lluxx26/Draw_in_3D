@@ -1,6 +1,6 @@
 """Night harbour stage and quadcopter model for the Sky Studio drone show.
 
-Run with Blender 4.5 LTS:
+Run with Blender 5.2.5 LTS (C:/tools/blender/blender-5.2.5-windows-x64/blender.exe):
     blender --background --factory-startup --python tools/blender/build_environment.py
 
 Creates assets/sky-stage.blend (editable source) and exports
